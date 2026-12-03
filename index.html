@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>尤溪一中物理教研组 · 平抛法验证动量守恒定律实验动画</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#243349; --line:#334155;
+    --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --accent2:#fbbf24;
+    --green:#34d399; --red:#f87171; --incident:#38bdf8; --target:#fb7185;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+       background:var(--bg);color:var(--text);}
+  .wrap{max-width:1180px;margin:0 auto;padding:18px;}
+  h1{font-size:21px;margin:0 0 4px;color:#fff;letter-spacing:1px;}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:14px;}
+  .layout{display:flex;gap:16px;flex-wrap:wrap;}
+  .left{flex:1 1 600px;min-width:560px;}
+  .right{flex:1 1 360px;min-width:330px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+        padding:14px;margin-bottom:14px;}
+  .card h2{font-size:15px;margin:0 0 10px;color:var(--accent);
+           border-left:3px solid var(--accent);padding-left:8px;}
+  canvas{width:100%;height:auto;background:#ffffff;
+         border-radius:10px;border:1px solid var(--line);display:block;}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;}
+  .ctrl{display:flex;flex-direction:column;gap:3px;}
+  .ctrl label{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;}
+  .ctrl label b{color:var(--accent2);font-weight:600;}
+  input[type=range]{width:100%;accent-color:var(--accent);}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);
+         border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;
+         transition:.15s;}
+  button:hover{border-color:var(--accent);color:#fff;}
+  button.primary{background:var(--accent);color:#06283d;border-color:var(--accent);font-weight:700;}
+  button.primary:hover{filter:brightness(1.1);}
+  .toggle{display:flex;align-items:center;gap:8px;font-size:13px;}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;}
+  .presets button{font-size:12px;padding:6px 9px;}
+  .data{font-size:13px;line-height:1.9;}
+  .data .row{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:2px 0;}
+  .data .row span:last-child{color:var(--accent2);font-variant-numeric:tabular-nums;}
+  .eq{background:#0b1220;border:1px solid var(--line);border-radius:8px;
+      padding:10px;font-size:14px;text-align:center;margin:8px 0;color:#fff;}
+  .eq .ok{color:var(--green);} .eq .bad{color:var(--red);}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px;}
+  th,td{border:1px solid var(--line);padding:5px 4px;text-align:center;}
+  th{background:var(--panel2);color:var(--accent);}
+  td{font-variant-numeric:tabular-nums;}
+  .note{font-size:12px;color:var(--muted);line-height:1.7;}
+  .concl{font-size:13px;padding:8px;border-radius:8px;margin-top:8px;text-align:center;font-weight:600;}
+  .concl.ok{background:rgba(52,211,153,.12);color:var(--green);border:1px solid var(--green);}
+  .concl.bad{background:rgba(248,113,113,.12);color:var(--red);border:1px solid var(--red);}
+  .pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;}
+  .pill.on{background:rgba(52,211,153,.18);color:var(--green);}
+  .pill.off{background:rgba(148,163,184,.18);color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>平抛法验证动量守恒定律 — 实验动画系统</h1>
+  <div class="sub">入射球从斜槽滚下，在槽口与静止的被碰球碰撞；碰后两球均做<b>平抛运动</b>。因飞行时间相同，水平射程正比于速度，故可用落点距离验证 m₁·v₀ = m₁·v₁′ + m₂·v₂′。</div>
+
+  <div class="layout">
+    <!-- 左：画布 + 控制 -->
+    <div class="left">
+      <div class="card">
+        <canvas id="cv" width="920" height="580"></canvas>
+      </div>
+
+      <div class="card">
+        <h2>实验参数</h2>
+        <div class="btns">
+          <button class="primary" id="play">▶ 播放实验</button>
+          <button id="reset">↺ 重置</button>
+          <div class="toggle">
+            <span>被碰球：</span>
+            <span id="tgPill" class="pill on">已放置</span>
+            <button id="toggle" style="padding:4px 10px;">切换</button>
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="ctrl">
+            <label>入射球质量 m₁ (kg) <b id="v_m1">0.200</b></label>
+            <input id="m1" type="range" min="0.05" max="0.50" step="0.005" value="0.20">
+          </div>
+          <div class="ctrl">
+            <label>被碰球质量 m₂ (kg，与入射球等径) <b id="v_m2">0.100</b></label>
+            <input id="m2" type="range" min="0.05" max="0.50" step="0.005" value="0.10">
+          </div>
+          <div class="ctrl">
+            <label>斜槽高度 H (m) <b id="v_H">0.20</b></label>
+            <input id="H" type="range" min="0.05" max="0.60" step="0.01" value="0.20">
+          </div>
+          <div class="ctrl">
+            <label>槽口离地高 h (m) <b id="v_h">0.80</b></label>
+            <input id="h" type="range" min="0.30" max="1.20" step="0.01" value="0.80">
+          </div>
+          <div class="ctrl">
+            <label>恢复系数 e (1弹性,0完全非弹性) <b id="v_e">1.00</b></label>
+            <input id="e" type="range" min="0" max="1" step="0.01" value="1.00">
+          </div>
+          <div class="ctrl">
+            <label>动画速度 <b id="v_s">0.50×</b></label>
+            <input id="sp" type="range" min="0.2" max="1" step="0.05" value="0.5">
+          </div>
+        </div>
+
+        <div id="stepHint" class="note" style="margin-top:8px;"></div>
+
+        <div class="presets" style="margin-top:10px;">
+          <span style="font-size:12px;color:var(--muted);align-self:center;">预设：</span>
+          <button data-p="equal">等质量·弹性</button>
+          <button data-p="big">入射大球 (2:1)</button>
+          <button data-p="inelastic">完全非弹性 (e=0)</button>
+          <button data-p="bounce">入射小球 (反弹)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：数据 + 记录 -->
+    <div class="right">
+      <div class="card">
+        <h2>理论计算（实时）</h2>
+        <div class="data">
+          <div class="row"><span>入射球碰前速度 v₀</span><span id="o_v0">—</span></div>
+          <div class="row"><span>碰后入射球 v₁′</span><span id="o_v1">—</span></div>
+          <div class="row"><span>碰后被碰球 v₂′</span><span id="o_v2">—</span></div>
+          <div class="row"><span>飞行时间 t = √(2h/g)</span><span id="o_t">—</span></div>
+          <div class="row"><span>落点 P 距 (m₁单独)</span><span id="o_OP">—</span></div>
+          <div class="row"><span>落点 M 距 (碰后m₁)</span><span id="o_OM">—</span></div>
+          <div class="row"><span>落点 N 距 (碰后m₂)</span><span id="o_ON">—</span></div>
+        </div>
+        <div class="eq" id="eqM">
+          m₁·OP = m₁·OM + m₂·ON
+        </div>
+        <div class="data">
+          <div class="row"><span>左侧  m₁·OP</span><span id="o_L">—</span></div>
+          <div class="row"><span>右侧  m₁·OM + m₂·ON</span><span id="o_R">—</span></div>
+          <div class="row"><span>相对偏差</span><span id="o_err">—</span></div>
+        </div>
+        <div class="data" style="margin-top:8px;">
+          <div class="row"><span>碰前动能 Eₖ₀</span><span id="o_ke0">—</span></div>
+          <div class="row"><span>碰后动能 Eₖ′</span><span id="o_ke1">—</span></div>
+          <div class="row"><span>动能保留率</span><span id="o_keR">—</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>实验记录（多组取平均）</h2>
+        <div class="btns">
+          <button id="recP">记录落点 P</button>
+          <button id="recMN">记录落点 M、N</button>
+          <button id="clr">清除记录</button>
+        </div>
+        <table id="tbl">
+          <thead><tr><th>组</th><th>OP(m)</th><th>OM(m)</th><th>ON(m)</th></tr></thead>
+          <tbody><tr><td colspan="4" style="color:var(--muted);">尚未记录</td></tr></tbody>
+        </table>
+        <div id="avgBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>说明</h2>
+        <div class="note">
+          • <b>原理</b>：两球从同一高度平抛，飞行时间 t 相同，故水平射程 s = v·t 正比于速度 v。<br>
+          • <b>重垂线</b>：画布中从槽口 O 垂下的铅锤线，其地面投影为 O′。落点距离 OP、OM、ON 均从 O′（即 O 的竖直投影）起沿地面量得。<br>
+          • <b>等径要求</b>：本实验两球<b>直径必须相同</b>（如钢球碰铝球）。两球均从 O 点（槽口边缘）抛出，球心在 O 正上方，故 OP/OM/ON 自 O′ 量起即等于各自 v·t，验证式 m₁·OP = m₁·OM + m₂·ON 直接成立、无需修正；等径保证两球从同一点 O 离开。<br>
+          • <b>步骤</b>：① 撤去被碰球，让入射球滚下，落点为 P（测 3 次取平均）；② 放上被碰球，碰后落点分别为 M、N（测 3 次）。<br>
+          • <b>验证式</b>：m₁·OP = m₁·OM + m₂·ON（用平均距离代入）。<br>
+          • 改变 e 可见：<b>动量始终守恒</b>，但 e&lt;1 时动能有损失；e=0（完全非弹性）时两球粘在一起同落点。<br>
+          • 真实实验中 m₁ 应 ≥ m₂，否则入射球会反弹（v₁′&lt;0，落点 M 在槽口左侧）。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>分情形运动分析</h2>
+        <div class="note">
+          <b>碰后速度公式</b>（一维对心弹性碰撞）：<br>
+          <div class="eq">v₁′ = (m₁−m₂)/(m₁+m₂)·v₀，　v₂′ = 2m₁/(m₁+m₂)·v₀</div>
+          v₀ 为入射球碰前速率。两球均从 O 点平抛，落点 = v·t（t = √(2h/g) 相同）。<br><br>
+
+          <b>情形 B — 入射球较轻 m₁ &lt; m₂（动画默认蓝球轻，见"入射小球(反弹)"预设）</b><br>
+          v₁′ = (m₁−m₂)/(m₁+m₂)·v₀ &lt; 0，<b>入射球反弹</b>。它先向左退回水平段，沿斜面上升时动能→重力势能而减速（a = g·sinθ），到最高点速率降为 0；随后下滑，回到 O 时速率恢复为 |v₁′|（<b>机械能守恒</b>），再以 |v₁′| 从 O 向右平抛。落点 M 在 O 左侧，OM = |v₁′|·t。红球以 v₂′ 平抛落点 N。<br>
+          <span style="color:#b45309;">⚠ 此情形标准动量验证式不成立（m₁·OP ≠ m₁·OM + m₂·ON），因入射球并未直接从 O 平抛——这正是实验要求<b>入射球应 ≥ m₂</b> 的原因。</span><br><br>
+
+          <b>情形 A — 等质量 m₁ = m₂（"等质量·弹性"预设）</b><br>
+          v₁′ = 0，<b>入射球碰后停在 O 不动</b>；全部动能、动量交给红球，红球以 v₀ 平抛，落点 N = v₀·t，与单独测得的 P 重合（OM = 0，M 即 O）。验证式化为 m₁·OP = m₂·ON，因 m₁=m₂ 即 OP = ON。<br><br>
+
+          <b>情形 C — 入射球较重 m₁ &gt; m₂（默认参数 0.20 / 0.10）</b><br>
+          v₁′ &gt; 0 且 v₂′ &gt; v₁′，两球均向右平抛：蓝球落点 M 较近、红球落点 N 较远。验证式严格成立（偏差 0%）。<br><br>
+
+          <b>教学提示</b>：用"入射小球(反弹)"预设演示情形 B，再用"等质量·弹性"预设演示情形 A，对照可见——入射球轻重直接决定它"反弹回斜面"还是"停在 O"，这正是动量守恒实验中质量配比的关键。
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>理论推导 · 为何不用测速度</h2>
+        <div class="note">
+          两球碰后均做<b>平抛运动</b>，从同一高度 h 抛出，故<b>飞行时间相同</b>：
+          <div class="eq">t = √(2h / g)</div>
+          水平方向匀速：s = v·t　⇒　v = s / t。<br>
+          动量守恒：m₁v₀ = m₁v₁′ + m₂v₂′<br>
+          代入 v = s/t：m₁·(OP/t) = m₁·(OM/t) + m₂·(ON/t)<br>
+          两边同乘 t（相同飞行时间）：
+          <div class="eq">m₁·OP = m₁·OM + m₂·ON</div>
+          ⇒ <b>只需测水平落点距离 OP、OM、ON，速度 t 在等式两边约掉，无需测量。</b><br><br>
+          <b>等径的妙处</b>：两球直径相同，都从同一点 O（重心在 O 正上方）抛出，落点 P/M/N 自 O′ 量得的距离直接正比于各自抛出速度，时间 t 相同被约去，故 m₁·OP = m₁·OM + m₂·ON 无需任何修正即可成立。
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const W = cv.width, Hc = cv.height;
+const g = 9.8;
+
+const P = {m1:0.20, m2:0.10, H:0.20, h:0.80, e:1.00, sp:0.50};
+let targetOn = true;
+let pxPerM = 280;
+let groundY = Hc - 88;
+let collideX = 250;
+let collideY = 0;
+
+let phys = {};
+function computePhysics(){
+  const v0 = Math.sqrt(2*g*P.H);
+  const t  = Math.sqrt(2*P.h/g);
+  const M  = P.m1 + P.m2;
+  const v1 = (P.m1 - P.e*P.m2)/M * v0;
+  const v2 = (1 + P.e)*P.m1/M * v0;
+  phys = {
+    v0, t, v1, v2,
+    OP: v0*t,
+    OM: v1>=0 ? v1*t : Math.abs(v1)*t,
+    ON: v2*t,
+    ke0: 0.5*P.m1*v0*v0,
+    ke1: 0.5*P.m1*v1*v1 + 0.5*P.m2*v2*v2
+  };
+  updateReadout();
+}
+
+function updateReadout(){
+  const f=(x,n=3)=>x.toFixed(n);
+  document.getElementById('o_v0').textContent = f(phys.v0)+' m/s';
+  document.getElementById('o_v1').textContent = f(phys.v1)+' m/s';
+  document.getElementById('o_v2').textContent = f(phys.v2)+' m/s';
+  document.getElementById('o_t').textContent  = f(phys.t,3)+' s';
+  document.getElementById('o_OP').textContent = f(phys.OP)+' m';
+  document.getElementById('o_OM').textContent = f(phys.OM)+' m';
+  document.getElementById('o_ON').textContent = f(phys.ON)+' m';
+  const L = P.m1*phys.OP;
+  const Rs = P.m1*phys.OM + P.m2*phys.ON;
+  document.getElementById('o_L').textContent  = f(L,3);
+  document.getElementById('o_R').textContent  = f(Rs,3);
+  const err = L!==0 ? Math.abs(L-Rs)/L*100 : 0;
+  document.getElementById('o_err').textContent = f(err,3)+' %';
+  document.getElementById('o_ke0').textContent = f(phys.ke0,3)+' J';
+  document.getElementById('o_ke1').textContent = f(phys.ke1,3)+' J';
+  document.getElementById('o_keR').textContent = f(phys.ke1/phys.ke0*100,1)+' %';
+  const eq = document.getElementById('eqM');
+  let note='';
+  if(phys.v1<0) note = ' <span style="color:#b45309;font-weight:600;">（入射球较轻 m₁&lt;m₂：反弹后返回 O 再向右平抛，M 为返回后落点；标准动量验证要求 m₁≥m₂，此情形偏差即源于此）</span>';
+  eq.innerHTML = `m₁·OP = <span class="ok">${f(L,3)}</span> &nbsp;|&nbsp; m₁·OM + m₂·ON = <span class="ok">${f(Rs,3)}</span>` + note;
+}
+
+function recomputeScale(){
+  const vmax = Math.max(phys.v0, Math.abs(phys.v1), Math.abs(phys.v2));
+  const maxD = vmax*phys.t;
+  const availX = W - collideX - 80 - 2*R;
+  const pxX = availX / Math.max(0.6, maxD*1.15);
+  const pxY = (groundY - 10 - 2*R) / (P.h + P.H);
+  pxPerM = Math.min(360, Math.max(110, Math.min(pxX, pxY)));
+  collideY = groundY - R - P.h*pxPerM;
+}
+const R = 16;
+const rad = () => R;
+
+let anim = null;
+let lastTs = 0;
+function startRun(){
+  computePhysics();
+  recomputeScale();
+  const r1 = R, r2 = R;
+  anim = {
+    phase:'roll', rollT:0,
+    x1:60, y1:0, x2:collideX, y2:collideY,
+    flyT:0, rebTotal:0, landed:{}, cur:{}, r1, r2, impactT:0
+  };
+  anim.trackEndX = collideX - 70;
+  const _adx = anim.trackEndX - 60, _ady = (collideY+R) - (collideY - P.H*pxPerM + R), _aL = Math.hypot(_adx,_ady);
+  anim.x1 = 60 + R*(_ady/_aL); anim.y1 = (collideY - P.H*pxPerM + R) - R*(_adx/_aL);
+  lastTs = 0;
+  requestAnimationFrame(loop);
+}
+function loop(ts){
+  if(!anim) return;
+  if(!lastTs) lastTs=ts;
+  let dtReal=(ts-lastTs)/1000; lastTs=ts;
+  if(dtReal>0.05) dtReal=0.05;
+  if(anim.impactT>0) anim.impactT -= dtReal;
+  const r1=anim.r1, r2=anim.r2;
+
+  if(anim.phase==='roll'){
+    anim.rollT += dtReal*1.1;
+    let p=Math.min(1, anim.rollT);
+    const topX=60, topY=collideY - P.H*pxPerM + R;
+    const bx=anim.trackEndX, by=collideY + R;
+    const ex = targetOn ? (collideX - 2*R) : collideX;
+    const s1=Math.hypot(bx-topX, by-topY);
+    const s2=Math.max(1, ex-bx);
+    const a=900, t1=Math.sqrt(2*s1/a), vExit=a*t1, t2=s2/vExit, T=t1+t2;
+    const tt=p*T;
+    let sx, sy, nx, ny;
+    if(tt<=t1){ const d=0.5*a*tt*tt, f=d/s1; sx=topX+(bx-topX)*f; sy=topY+(by-topY)*f;
+      const dx=bx-topX, dy=by-topY, L=Math.hypot(dx,dy); nx=dy/L; ny=-dx/L;
+    } else { const dExtra=vExit*(tt-t1); sx=bx+(ex-bx)*(dExtra/s2); sy=by; nx=0; ny=-1; }
+    anim.x1 = sx + R*nx; anim.y1 = sy + R*ny;
+    if(p>=1){
+      anim.x1 = ex; anim.y1 = collideY;
+      anim.blueMode = targetOn ? (Math.abs(phys.v1)<1e-6 ? 'rest' : (phys.v1<0 ? 'rebound' : 'fly')) : 'fly';
+      anim.vb = targetOn ? phys.v1 : phys.v0;
+      anim.phase = (targetOn && anim.blueMode==='rebound') ? 'rebound' : 'go';
+      anim.goT = 0; anim.rebT = 0;
+      if(targetOn){
+        anim.x2=collideX; anim.y2=collideY;
+        anim.impactT = 0.35; anim.impactX = collideX - R; anim.impactY = collideY;
+        if(anim.blueMode==='rebound') setupRebound(anim, bx, by, topX, topY, s1);
+      } else { anim.x2=ex; anim.y2=collideY; }
+    }
+  } else if(anim.phase==='rebound'){
+    anim.rebT += dtReal*P.sp;
+    const pos = blueReboundPos(anim, anim.rebT);
+    if(pos.done){
+      anim.phase='go'; anim.blueMode='fly'; anim.vb=Math.abs(phys.v1);
+      anim.x1=collideX; anim.y1=collideY; anim.goT=0; anim.rebTotal=anim.rebT;
+    } else { anim.x1=pos.x; anim.y1=pos.y; }
+    if(targetOn){
+      anim.x2 = collideX + phys.v2*pxPerM*anim.rebT;
+      anim.y2 = collideY + 0.5*g*pxPerM*anim.rebT*anim.rebT;
+      if(anim.y2 >= groundY - R && !anim.landed.N){ anim.landed.N=true; anim.cur.ON=phys.ON; }
+    }
+    if(anim.landed.N && anim.landed.M){ finalizeRun(); draw(); return; }
+  } else if(anim.phase==='go'){
+    const dt=dtReal*P.sp; anim.goT += dt; const t=anim.goT; const Tr=anim.rebTotal + t;
+    if(targetOn){
+      anim.x2 = collideX + phys.v2*pxPerM*Tr;
+      anim.y2 = collideY + 0.5*g*pxPerM*Tr*Tr;
+      if(anim.y2 >= groundY - R && !anim.landed.N){ anim.landed.N=true; anim.cur.ON=phys.ON; }
+    }
+    if(anim.blueMode==='fly'){
+      anim.x1 = collideX + anim.vb*pxPerM*t;
+      anim.y1 = collideY + 0.5*g*pxPerM*t*t;
+      if(anim.y1 >= groundY - R){
+        if(targetOn && !anim.landed.M){ anim.landed.M=true; anim.cur.OM=phys.OM; }
+        if(!targetOn && !anim.landed.P){ anim.landed.P=true; anim.cur.OP=phys.OP; }
+      }
+    } else if(anim.blueMode==='rest'){
+      anim.x1 = collideX; anim.y1 = collideY;
+      if(!anim.landed.M){ anim.landed.M=true; anim.cur.OM=phys.OM; }
+    }
+    if(!targetOn){ if(anim.landed.P){ finalizeRun(); draw(); return; } }
+    else if(anim.landed.N && (anim.blueMode!=='fly' || anim.landed.M)){ finalizeRun(); draw(); return; }
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+
+function finalizeRun(){
+  anim.done = true;
+  if(targetOn) lastMN = {OM: anim.cur.OM, ON: anim.cur.ON};
+  else         lastP  = {OP: anim.cur.OP};
+}
+let lastP = null, lastMN = null;
+
+function setupRebound(anim, bx, by, topX, topY, s1){
+  const u = Math.abs(phys.v1);
+  const Lr = s1/pxPerM;
+  const sinT = (P.H*pxPerM)/s1;
+  const a = g*sinT;
+  const xB = (bx - collideX)/pxPerM;
+  const dC = (2*R)/pxPerM;
+  const tA = Math.abs(xB + dC)/u;
+  const tB = u/a;
+  const tC = u/a;
+  const tD = Math.abs(xB)/u;
+  const dx=bx-topX, dy=by-topY, L=Math.hypot(dx,dy);
+  const fApex = Math.min(1, (u*u/(2*a))/Lr);
+  anim.rb = {u,a,Lr,xB,dC,tA,tB,tC,tD,
+             bx,by,topX,topY,dx,dy,L,
+             apexX: bx+(topX-bx)*fApex + R*(dy/L),
+             apexY: by+(topY-by)*fApex - R*(dx/L)};
+}
+function blueReboundPos(anim, tau){
+  const r=anim.rb, yH=collideY;
+  if(tau <= r.tA){ const xm=-r.dC - r.u*tau; return {x: collideX + xm*pxPerM, y: yH}; }
+  let tt=tau - r.tA;
+  if(tt <= r.tB){ const d=r.u*tt - 0.5*r.a*tt*tt, f=Math.min(1,d/r.Lr);
+    return {x: r.bx+(r.topX-r.bx)*f + R*(r.dy/r.L), y: r.by+(r.topY-r.by)*f - R*(r.dx/r.L)}; }
+  tt -= r.tB;
+  if(tt <= r.tC){ const dUp=r.u*r.u/(2*r.a), d=dUp-0.5*r.a*tt*tt, f=Math.max(0,d/r.Lr);
+    return {x: r.bx+(r.topX-r.bx)*f + R*(r.dy/r.L), y: r.by+(r.topY-r.by)*f - R*(r.dx/r.L)}; }
+  tt -= r.tC;
+  if(tt <= r.tD){ const xm=r.xB + r.u*tt; return {x: collideX + xm*pxPerM, y: yH}; }
+  return {done:true};
+}
+function drawReboundPath(anim){
+  const r=anim.rb; if(!r) return;
+  ctx.setLineDash([5,4]); ctx.strokeStyle='rgba(37,99,235,.55)'; ctx.lineWidth=2;
+  ctx.beginPath();
+  ctx.moveTo(collideX-2*R, collideY);
+  ctx.lineTo(r.bx, collideY);
+  ctx.lineTo(r.apexX, r.apexY);
+  ctx.lineTo(r.bx, collideY);
+  ctx.lineTo(collideX, collideY);
+  ctx.stroke(); ctx.setLineDash([]);
+
+  const sx=r.bx, sy=collideY;
+  ctx.fillStyle='#e11d48'; ctx.beginPath();ctx.arc(sx, sy, 4.5,0,7);ctx.fill();
+  ctx.fillStyle='#9f1239'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('下滑处', sx, sy+22);
+
+  ctx.fillStyle='#1d4ed8'; ctx.beginPath();ctx.arc(r.apexX, r.apexY, 4,0,7);ctx.fill();
+  ctx.setLineDash([3,3]); ctx.strokeStyle='rgba(225,29,72,.5)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(r.apexX, r.apexY); ctx.lineTo(sx, sy); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#1e3a8a'; ctx.font='11px sans-serif'; ctx.textAlign='left';
+  ctx.fillText('最高点（略高于下滑处 Δh）', r.apexX+8, r.apexY-4);
+  ctx.fillText('篮球反弹 → 上斜面 → 下滑 → 回到 O → 平抛', r.apexX+8, r.apexY+14);
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,Hc);
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,Hc);
+
+  ctx.strokeStyle='rgba(0,0,0,.04)'; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,Hc);ctx.stroke();}
+  for(let y=0;y<Hc;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  ctx.fillStyle='#eef2f7'; ctx.fillRect(0, groundY, W, Hc-groundY);
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,groundY);ctx.lineTo(W,groundY);ctx.stroke();
+
+  ctx.fillStyle='#64748b'; ctx.font='10px sans-serif'; ctx.textAlign='center';
+  for(let m=0; m*pxPerM <= W-collideX+20; m+=0.1){
+    const x = collideX + m*pxPerM;
+    if(x>W-4) break;
+    const tick = (Math.abs(m*10%50)<1e-6)?8:4;
+    ctx.beginPath();ctx.moveTo(x,groundY);ctx.lineTo(x,groundY+tick);ctx.stroke();
+    if(Math.abs(m*10%50)<1e-6) ctx.fillText(m.toFixed(1)+'m', x, groundY+20);
+  }
+  ctx.strokeStyle='#475569'; ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(collideX, collideY+R); ctx.lineTo(collideX, groundY-10); ctx.stroke();
+  ctx.fillStyle='#334155'; ctx.beginPath();ctx.arc(collideX, groundY-10, 6,0,7);ctx.fill();
+  ctx.strokeStyle='#94a3b8'; ctx.lineWidth=1; ctx.beginPath();ctx.arc(collideX, groundY-10, 6,0,7);ctx.stroke();
+  ctx.fillStyle='#334155'; ctx.beginPath();ctx.arc(collideX, groundY, 3.5,0,7);ctx.fill();
+  ctx.fillStyle='#334155'; ctx.textAlign='left'; ctx.font='11px sans-serif';
+  ctx.fillText("O′（O 的地面投影）", collideX+8, groundY-4);
+
+  const topX=60, topY=collideY - P.H*pxPerM + R;
+  const ex=collideX, ey=collideY + R;
+  const tk = anim ? anim.trackEndX : collideX - 70;
+  ctx.lineWidth=8; ctx.strokeStyle='#9c6b3f'; ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(topX, topY); ctx.lineTo(tk, ey); ctx.stroke();
+  ctx.beginPath();ctx.moveTo(tk, ey); ctx.lineTo(ex, ey); ctx.stroke();
+  ctx.lineWidth=4; ctx.strokeStyle='#cbd5e1';
+  ctx.beginPath();ctx.moveTo(tk,ey);ctx.lineTo(tk,groundY);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(ex,ey);ctx.lineTo(ex,groundY);ctx.stroke();
+  ctx.fillStyle='#f59e0b'; ctx.beginPath();ctx.arc(ex,ey,3.5,0,7);ctx.fill();
+  ctx.fillStyle='#b45309'; ctx.textAlign='right'; ctx.fillText('O 槽口', ex-5, ey-7);
+
+  const _adx = tk - topX, _ady = ey - topY, _aL = Math.hypot(_adx,_ady);
+  const aCx = topX + R*(_ady/_aL), aCy = topY - R*(_adx/_aL);
+
+  function traj(x0, v, col){
+    ctx.setLineDash([6,5]); ctx.strokeStyle=col; ctx.lineWidth=2;
+    ctx.beginPath();
+    const steps=70;
+    for(let i=0;i<=steps;i++){
+      const tau = phys.t*i/steps;
+      const x = x0 + v*pxPerM*tau;
+      const y = collideY + 0.5*g*pxPerM*tau*tau;
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  if(anim && anim.phase!=='roll'){
+    if(anim.blueMode==='rebound'){
+      drawReboundPath(anim);
+    } else if(anim.blueMode==='fly'){
+      traj(collideX, anim.vb, 'rgba(37,99,235,.6)');
+    }
+    if(targetOn) traj(collideX, phys.v2, 'rgba(225,29,72,.6)');
+  }
+
+  const hasP = lastP && lastP.OP!=null;
+  const hasM = lastMN && lastMN.OM!=null;
+  const hasN = lastMN && lastMN.ON!=null;
+  function vRef(xm, col){
+    const x=collideX+xm*pxPerM;
+    ctx.setLineDash([3,4]); ctx.strokeStyle=col;
+    ctx.beginPath();ctx.moveTo(x,40);ctx.lineTo(x,groundY);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  if(hasP) vRef(lastP.OP,'rgba(245,158,11,.5)');
+  if(hasM) vRef(lastMN.OM,'rgba(37,99,235,.45)');
+  if(hasN) vRef(lastMN.ON,'rgba(225,29,72,.45)');
+
+  function ball(x,y,r,col,label){
+    ctx.beginPath();ctx.arc(x,y,r,0,7);
+    const grd=ctx.createRadialGradient(x-r*.35,y-r*.35,1,x,y,r);
+    grd.addColorStop(0,'#ffffff');grd.addColorStop(.3,col);grd.addColorStop(1,col);
+    ctx.fillStyle=grd;ctx.fill();
+    ctx.lineWidth=1.5;ctx.strokeStyle='rgba(15,23,42,.55)';ctx.stroke();
+    ctx.fillStyle='#ffffff';ctx.font='bold '+Math.max(10,r*.85)+'px sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y);
+    ctx.textBaseline='alphabetic';
+  }
+  const r1=R, r2=R;
+  if(anim){
+    ball(anim.x1, anim.y1, r1, '#2563eb', '1');
+    if(targetOn) ball(anim.x2, anim.y2, r2, '#e11d48', '2');
+  }else{
+    ball(aCx, aCy, r1, '#2563eb','1');
+    if(targetOn) ball(collideX, collideY, r2, '#e11d48','2');
+  }
+
+  ctx.strokeStyle='#e11d48'; ctx.lineWidth=2.5;
+  ctx.beginPath(); ctx.arc(aCx, aCy, R+4, 0, 7); ctx.stroke();
+  ctx.fillStyle='#9f1239'; ctx.font='bold 12px sans-serif'; ctx.textAlign='left';
+  ctx.fillText('A 点（起始）', aCx+12, aCy-16);
+
+  if(anim && anim.impactT>0){
+    const k = 1 - anim.impactT/0.35;
+    ctx.strokeStyle='rgba(245,158,11,'+(0.85*(1-k))+')'; ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(anim.impactX, anim.impactY, 4+20*k, 0, 7);ctx.stroke();
+    ctx.fillStyle='rgba(245,158,11,'+(0.5*(1-k))+')';
+    ctx.beginPath();ctx.arc(anim.impactX, anim.impactY, 3+7*k,0,7);ctx.fill();
+  }
+
+  function mark(x, label, col){
+    ctx.fillStyle=col; ctx.beginPath();ctx.arc(x, groundY-4, 5,0,7);ctx.fill();
+    ctx.fillStyle=col; ctx.textAlign='center'; ctx.font='bold 12px sans-serif';
+    ctx.fillText(label, x, groundY+34);
+  }
+  function dimLine(toX, y, txt, col){
+    ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(collideX,y);ctx.lineTo(toX,y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(collideX,y-4);ctx.lineTo(collideX,y+4);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(toX,y-4);ctx.lineTo(toX,y+4);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(toX,y);ctx.lineTo(toX-(toX>collideX?5:-5),y-3);ctx.lineTo(toX-(toX>collideX?5:-5),y+3);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(collideX,y);ctx.lineTo(collideX+(toX>collideX?5:-5),y-3);ctx.lineTo(collideX+(toX>collideX?5:-5),y+3);ctx.closePath();ctx.fill();
+    ctx.font='bold 11px sans-serif'; ctx.textAlign='center';
+    ctx.fillText(txt, (collideX+toX)/2, y-6);
+  }
+  if(hasP){
+    const xP=collideX+lastP.OP*pxPerM;
+    mark(xP,'P','#f59e0b');
+    dimLine(xP, groundY+52, 'OP = '+lastP.OP.toFixed(3)+' m', '#b45309');
+  }
+  if(hasM){
+    const xM=collideX+lastMN.OM*pxPerM;
+    mark(xM,'M','#2563eb');
+    dimLine(xM, groundY+66, 'OM = '+lastMN.OM.toFixed(3)+' m', '#1d4ed8');
+  }
+  if(hasN){
+    const xN=collideX+lastMN.ON*pxPerM;
+    mark(xN,'N','#e11d48');
+    dimLine(xN, groundY+80, 'ON = '+lastMN.ON.toFixed(3)+' m', '#be123c');
+  }
+
+  const barM=0.3, barPx=barM*pxPerM;
+  ctx.strokeStyle='#475569';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(W-140,groundY-12);ctx.lineTo(W-140+barPx,groundY-12);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(W-140,groundY-16);ctx.lineTo(W-140,groundY-8);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(W-140+barPx,groundY-16);ctx.lineTo(W-140+barPx,groundY-8);ctx.stroke();
+  ctx.fillStyle='#475569';ctx.textAlign='center';ctx.fillText(barM.toFixed(1)+' m', W-140+barPx/2, groundY-20);
+
+  if(phys){
+    let title, desc, col;
+    if(!targetOn){
+      title='情形：撤去被碰球（测 P）';
+      desc='入射球（蓝）单独从 O 平抛 → 落点 P（测 3 次取平均）';
+      col='#b45309';
+    } else if(Math.abs(phys.v1)<1e-6){
+      title='情形 A：等质量弹性碰撞  m₁ = m₂';
+      desc='碰后入射球把动能全交给红球 → 蓝球停在 O，红球以 v₀ 平抛（落点 N）；M 与 O 重合';
+      col='#1d4ed8';
+    } else if(phys.v1<0){
+      title='情形 B：入射球较轻  m₁ < m₂';
+      desc='碰后反弹：向左退回 → 上斜面(动能→势能减速) → 顶点后下滑 → 回 O 时速率仍为 |v₁|(能量守恒) → 再向右平抛，落点 M 在 O 左侧';
+      col='#b45309';
+    } else {
+      title='情形 C：入射球较重  m₁ > m₂';
+      desc='碰后两球均向右平抛：蓝球落点 M（近），红球落点 N（远）';
+      col='#1d4ed8';
+    }
+    ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillRect(12,12,392,72);
+    ctx.strokeStyle=col; ctx.lineWidth=2; ctx.strokeRect(12,12,392,72);
+    ctx.fillStyle=col; ctx.font='bold 13px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+    ctx.fillText(title, 22, 31);
+    ctx.fillStyle='#334155'; ctx.font='11px sans-serif';
+    wrapText(desc, 22, 47, 372, 15);
+  }
+
+  ctx.textAlign='right'; ctx.textBaseline='alphabetic';
+  ctx.fillStyle='#1e3a8a'; ctx.font='bold 15px sans-serif';
+  ctx.fillText('尤溪一中物理教研组', W-16, 26);
+  ctx.fillStyle='#64748b'; ctx.font='10px sans-serif';
+  ctx.fillText('平抛法验证动量守恒 · 实验动画', W-16, 41);
+}
+function wrapText(txt,x,y,maxW,lh){
+  const words=txt.split(''); let line='', yy=y;
+  for(let i=0;i<words.length;i++){
+    const test=line+words[i];
+    if(ctx.measureText(test).width>maxW && line){ ctx.fillText(line,x,yy); line=words[i]; yy+=lh; }
+    else line=test;
+  }
+  if(line) ctx.fillText(line,x,yy);
+}
+
+let recs=[];
+function refreshTable(){
+  const tb=document.querySelector('#tbl tbody');
+  if(recs.length===0){tb.innerHTML='<tr><td colspan="4" style="color:var(--muted);">尚未记录</td></tr>';document.getElementById('avgBox').innerHTML='';return;}
+  tb.innerHTML=recs.map((r,i)=>`<tr><td>${i+1}</td><td>${r.OP.toFixed(3)}</td><td>${r.OM.toFixed(3)}</td><td>${r.ON.toFixed(3)}</td></tr>`).join('');
+  const n=recs.length;
+  const aOP=recs.reduce((s,r)=>s+r.OP,0)/n;
+  const aOM=recs.reduce((s,r)=>s+r.OM,0)/n;
+  const aON=recs.reduce((s,r)=>s+r.ON,0)/n;
+  const L=P.m1*aOP, R=P.m1*aOM+P.m2*aON;
+  const err=L!==0?Math.abs(L-R)/L*100:0;
+  const pass=err<5;
+  document.getElementById('avgBox').innerHTML=
+    `<div class="data" style="margin-top:8px;">
+       <div class="row"><span>平均 OP / OM / ON</span><span>${aOP.toFixed(3)} / ${aOM.toFixed(3)} / ${aON.toFixed(3)}</span></div>
+       <div class="row"><span>平均 左侧 m₁·OP</span><span>${L.toFixed(3)}</span></div>
+       <div class="row"><span>平均 右侧 m₁·OM+m₂·ON</span><span>${R.toFixed(3)}</span></div>
+     </div>
+     <div class="concl ${pass?'ok':'bad'}">${pass?'✓ 动量守恒验证通过（偏差 '+err.toFixed(2)+'%）':'✗ 偏差偏大（'+err.toFixed(2)+'%），请检查测量'}</div>`;
+}
+
+function bindSlider(id,key,disp,dec){
+  const el=document.getElementById(id);
+  el.addEventListener('input',()=>{
+    P[key]=parseFloat(el.value);
+    document.getElementById(disp).textContent = dec!=null?P[key].toFixed(dec):P[key];
+    anim=null; lastP=null; lastMN=null;
+    computePhysics(); recomputeScale(); draw();
+  });
+}
+bindSlider('m1','m1','v_m1',3);
+bindSlider('m2','m2','v_m2',3);
+bindSlider('H','H','v_H',2);
+bindSlider('h','h','v_h',2);
+bindSlider('e','e','v_e',2);
+document.getElementById('sp').addEventListener('input',e=>{
+  P.sp=parseFloat(e.target.value);document.getElementById('v_s').textContent=P.sp.toFixed(2)+'×';
+});
+
+document.getElementById('play').addEventListener('click',()=>{ if(!anim||anim.done) startRun(); });
+document.getElementById('reset').addEventListener('click',()=>{ anim=null; lastP=null; lastMN=null; draw(); });
+document.getElementById('toggle').addEventListener('click',()=>{
+  targetOn=!targetOn;
+  const pill=document.getElementById('tgPill');
+  pill.textContent=targetOn?'已放置':'已撤去';
+  pill.className='pill '+(targetOn?'on':'off');
+  updateStepHint();
+  anim=null; draw();
+});
+function updateStepHint(){
+  const el=document.getElementById('stepHint');
+  if(targetOn){
+    el.innerHTML='<b>步骤②</b>：已放置被碰球。播放后两球在槽口边缘相碰，分别落于 <b style="color:#2563eb">M</b>、<b style="color:#e11d48">N</b>。测 3 次取平均后点“记录落点 M、N”。';
+  }else{
+    el.innerHTML='<b>步骤①</b>：已撤去被碰球。播放后入射球单独平抛，落点为 <b style="color:#f59e0b">P</b>。测 3 次取平均后点“记录落点 P”。';
+  }
+}
+
+document.getElementById('recP').addEventListener('click',()=>{
+  if(targetOn){ alert('记录 P 请先“切换”撤去被碰球，播放后记录落点 P。'); return; }
+  if(!lastP||lastP.OP==null){ alert('请先播放（撤去红球），测得落点 P 后再记录。'); return; }
+  recs.push({OP:lastP.OP, OM:0, ON:0}); refreshTable();
+});
+document.getElementById('recMN').addEventListener('click',()=>{
+  if(!targetOn){ alert('记录 M、N 请先“切换”放置被碰球，播放后记录。'); return; }
+  if(!lastMN||lastMN.OM==null||lastMN.ON==null){ alert('请先播放（放置红球），测得落点 M、N 后再记录。'); return; }
+  recs.push({OP:0, OM:lastMN.OM, ON:lastMN.ON}); refreshTable();
+});
+document.getElementById('clr').addEventListener('click',()=>{ recs=[]; refreshTable(); });
+
+const presets={
+  equal:{m1:0.20,m2:0.20,e:1.00},
+  big:{m1:0.30,m2:0.15,e:1.00},
+  inelastic:{m1:0.20,m2:0.10,e:0.00},
+  bounce:{m1:0.10,m2:0.20,e:1.00}
+};
+document.querySelectorAll('.presets button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    const p=presets[b.dataset.p];
+    Object.assign(P,p);
+    document.getElementById('m1').value=P.m1; document.getElementById('v_m1').textContent=P.m1.toFixed(3);
+    document.getElementById('m2').value=P.m2; document.getElementById('v_m2').textContent=P.m2.toFixed(3);
+    document.getElementById('e').value=P.e;   document.getElementById('v_e').textContent=P.e.toFixed(2);
+    computePhysics(); recomputeScale(); lastP=null; lastMN=null; draw();
+  });
+});
+
+updateStepHint();
+computePhysics(); recomputeScale(); draw();
+</script>
+</body>
+</html>
